@@ -7,11 +7,8 @@ app.use(cors());
 app.use(express.json());
 
 // 🔥 New Database Name: 'fashion_store_v9' (Puthu DB for Footwear & Toys)
-const MONGO_URI = "mongodb+srv://pradeepakr2006_db_user:pradeeProject2025@cluster0.pmwfvux.mongodb.net/fashion_store_v9?appName=Cluster0";
-
-mongoose.connect(MONGO_URI)
-  .then(() => console.log("✅ MongoDB Connected Successfully!"))
-  .catch((err) => console.error("❌ MongoDB Connection Error:", err));
+const MONGO_URI = process.env.MONGODB_URI;
+const dbReady = MONGO_URI ? mongoose.connect(MONGO_URI, {serverSelectionTimeoutMS: 8000}).then(() => true).catch(() => false) : Promise.resolve(false);
 
 const productSchema = new mongoose.Schema({
   id: Number,
@@ -67,18 +64,19 @@ const initialProducts = [
 ];
 
 const initializeDB = async () => {
+  if (!await dbReady) return;
   try {
-    await Product.deleteMany({});
-    console.log("🗑️ Old Data Deleted...");
-    await Product.insertMany(initialProducts);
-    console.log("✅ New Footwear & Toys Added!");
-  } catch (err) {
-    console.error("Error resetting DB:", err);
+    await Product.bulkWrite(initialProducts.map(product => ({
+      updateOne: { filter: { id: product.id }, update: { $setOnInsert: product }, upsert: true }
+    })));
+  } catch {
+    console.error("Database seeding failed");
   }
 };
 
 app.get('/api/products', async (req, res) => {
   try {
+    if (!await dbReady || mongoose.connection.readyState !== 1) return res.json(initialProducts);
     const products = await Product.find();
     res.json(products);
   } catch (err) {
@@ -88,7 +86,7 @@ app.get('/api/products', async (req, res) => {
 
 app.get('/', (req, res) => res.send("Backend Working!"));
 
-const PORT = 5000;
+const PORT = Number(process.env.PORT) || 5000;
 app.listen(PORT, async () => {
   console.log(`Server running on http://localhost:${PORT}`);
   await initializeDB();
