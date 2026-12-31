@@ -14,3 +14,8 @@ The React Compiler is not enabled on this template because of its impact on dev 
 ## Expanding the ESLint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+
+
+## Database configuration
+
+The optional Express server reads `MONGODB_URI` from environment variables. The Vercel `/api/products` endpoint serves the built-in product catalog independently. Rotate any credentials from earlier commits. Startup no longer deletes existing products. Full deployed runtime verification is pending.
